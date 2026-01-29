@@ -604,8 +604,11 @@
                     const authenticated = await authenticateUser(email, password);
                     
                     if (authenticated) {
-                        // Login successful
+                        // Login successful - set authentication flags
                         console.log('✅ Login successful:', email);
+                        localStorage.setItem('currentUser', email);
+                        localStorage.setItem('isAuthenticated', 'true');
+                        localStorage.setItem('currentUserEmail', email);
                         document.getElementById('auth-container').classList.add('hidden');
                         document.getElementById('app-container').classList.remove('hidden');
                         document.getElementById('app-container').classList.add('animate-fade-in');
@@ -615,6 +618,9 @@
                         const localUser = db.users.find(u => u.email === email && u.password === password);
                         if (localUser) {
                             console.log('✅ Login successful (local):', email);
+                            localStorage.setItem('currentUser', email);
+                            localStorage.setItem('isAuthenticated', 'true');
+                            localStorage.setItem('currentUserEmail', email);
                             document.getElementById('auth-container').classList.add('hidden');
                             document.getElementById('app-container').classList.remove('hidden');
                             document.getElementById('app-container').classList.add('animate-fade-in');
@@ -701,9 +707,18 @@
                     // Save to local storage for backward compatibility
                     db.users.push({ id: db.users.length + 1, name, email, password });
                     
-                    alert("✅ Account created successfully! You can now login and your account is visible in the admin panel.");
-                    document.getElementById('signup-form').classList.add('hidden');
-                    document.getElementById('login-form').classList.remove('hidden');
+                    // Set authentication flags
+                    localStorage.setItem('currentUser', email);
+                    localStorage.setItem('isAuthenticated', 'true');
+                    localStorage.setItem('currentUserEmail', email);
+                    
+                    alert("✅ Account created successfully! You are now logged in.");
+                    
+                    // Show dashboard directly
+                    document.getElementById('auth-container').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    document.getElementById('app-container').classList.add('animate-fade-in');
+                    loadLogData();
                     
                     // Clear form
                     document.getElementById('signup-name').value = '';
@@ -1470,8 +1485,35 @@
         }
 
 
+        // Authentication Check
+        function checkAuthentication() {
+            const currentUser = localStorage.getItem('currentUser');
+            const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+            
+            if (!currentUser || !isAuthenticated) {
+                console.log('❌ Not authenticated - redirecting to login');
+                document.getElementById('app-container').classList.add('hidden');
+                document.getElementById('auth-container').classList.remove('hidden');
+                return false;
+            }
+            
+            console.log('✅ Authenticated as:', currentUser);
+            document.getElementById('app-container').classList.remove('hidden');
+            document.getElementById('auth-container').classList.add('hidden');
+            return true;
+        }
+
         // Event Listeners
         document.addEventListener('DOMContentLoaded', () => {
+            // Check authentication first
+            const isAuthenticated = checkAuthentication();
+            
+            if (!isAuthenticated) {
+                // Pre-fill credentials for demo/testing
+                document.getElementById('login-email').value = 'admin@iot.com';
+                document.getElementById('login-password').value = 'admin123';
+            }
+
             // Device filter options are now hardcoded with the 5 specific devices
             
             // Removed camera-specific option to de-emphasize CCTV features
@@ -1496,8 +1538,15 @@
                 document.getElementById('login-form').classList.remove('hidden');
             });
             document.getElementById('logout-btn').addEventListener('click', () => {
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('isAuthenticated');
+                localStorage.removeItem('currentUserEmail');
                 document.getElementById('app-container').classList.add('hidden');
                 document.getElementById('auth-container').classList.remove('hidden');
+                console.log('🚪 Logged out successfully');
+                // Clear form
+                document.getElementById('login-email').value = '';
+                document.getElementById('login-password').value = '';
             });
 
             // Log filter events
@@ -1517,17 +1566,10 @@
             document.getElementById('refresh-correlations').addEventListener('click', loadCorrelations);
             document.getElementById('apply-correlations').addEventListener('click', loadCorrelations);
             
-            // Load correlations quickly
-            setTimeout(loadCorrelations, 300);
-
-            // Auto-login for demo purposes
-            document.getElementById('login-email').value = 'admin@iot.com';
-            document.getElementById('login-password').value = 'admin123';
-            
-            // Auto-trigger login
-            setTimeout(() => {
-                handleLogin();
-            }, 100);
+            // Load correlations quickly if authenticated
+            if (isAuthenticated) {
+                setTimeout(loadCorrelations, 300);
+            }
         });
     </script>
 
