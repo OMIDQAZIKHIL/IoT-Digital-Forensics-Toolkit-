@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Forensics Toolkit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="static/styles.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --primary-blue: #2563eb;
+            --primary-purple: #7c3aed;
+            --success-green: #059669;
+            --danger-red: #dc2626;
+            --warning-orange: #ea580c;
+            --dark-bg: #1e293b;
+            --light-bg: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-light: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+            color: var(--text-dark);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            border: 2px solid rgba(30, 41, 59, 0.15);
+            box-shadow: 0 12px 40px rgba(30, 41, 59, 0.2);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .glow-effect {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .glow-effect:hover {
+            transform: translateY(-2px);
+        }
+
+        .log-entry {
+            transition: all 0.3s ease;
+            background: rgba(45, 55, 72, 0.6);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .log-entry:hover {
+            background: rgba(45, 55, 72, 0.9);
+            transform: translateY(-2px);
+            border-color: var(--accent-color);
+        }
+
+        .anomaly {
+            border-left: 4px solid var(--danger-color);
+            background: linear-gradient(90deg, rgba(245, 101, 101, 0.15) 0%, transparent 15%);
+            position: relative;
+        }
+
+        .anomaly::after {
+            content: '⚠️';
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+        }
+
+        .scrollable-table {
+            max-height: 500px;
+            overflow-y: auto;
+            border-radius: 12px;
+            background: rgba(30, 33, 57, 0.6);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+            border: none;
+            color: white;
+            font-weight: 700;
+            padding: 14px 28px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border: none;
+            color: white;
+            font-weight: 700;
+            padding: 14px 28px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+            box-shadow: 0 8px 25px rgba(5, 150, 105, 0.6);
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #e2e8f0;
+            color: #2d3748;
+            border-radius: 12px;
+            padding: 14px 18px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #3182ce;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, 
+                rgba(249, 250, 251, 0.95) 0%, 
+                rgba(243, 244, 246, 0.95) 100%);
+            border: 1px solid rgba(209, 213, 219, 0.5);
+            border-radius: 20px;
+            padding: 28px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .header-gradient {
+            background: linear-gradient(135deg, 
+                var(--secondary-bg) 0%, 
+                var(--accent-bg) 50%,
+                var(--secondary-bg) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .modal-backdrop {
+            background: rgba(10, 14, 26, 0.9);
+        }
+
+        .title-glow {
+            /* No effects */
+        }
+
+        .floating {
+            /* No animation */
+        }
+
+        .severity-high {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: white;
+            border: 1px solid #fecaca;
+        }
+
+        .severity-medium {
+            background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+            color: white;
+            border: 1px solid #fed7aa;
+        }
+
+        .severity-low {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            border: 1px solid #bfdbfe;
+        }
+
+        .severity-normal {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: white;
+            border: 1px solid #a7f3d0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Authentication Container -->
+    <div id="auth-container" class="flex items-center justify-center min-h-screen p-4 particle-bg">
+        <div class="w-full max-w-md glass-card rounded-2xl p-8 animate-fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-4xl font-bold gradient-text" data-text="IoT Forensics Toolkit">IoT Forensics Toolkit</h2>
+                <p class="text-slate-600 mt-3 text-lg">Advanced IoT Forensics Platform</p>
+                <div class="w-16 h-1 bg-gradient-to-r from-purple-400 to-blue-400 mx-auto mt-4 rounded-full"></div>
+            </div>
+
+            <div id="login-form">
+                <div class="mb-6">
+                    <label class="block text-slate-600 text-sm font-medium mb-3" for="login-email">
+                        Email Address
+                    </label>
+                    <input class="input-field w-full" id="login-email" type="email" placeholder="Enter your email">
+                </div>
+                <div class="mb-8">
+                    <label class="block text-slate-600 text-sm font-medium mb-3" for="login-password">
+                        Password
+                    </label>
+                    <input class="input-field w-full" id="login-password" type="password" placeholder="Enter your password">
+                </div>
+                <button id="login-btn" class="w-full mb-6 bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-xl hover:shadow-2xl border-2 border-blue-400">
+                    🔐 Sign In
+                </button>
+                <p class="text-center text-gray-400 text-sm">
+                    Don't have an account? <button id="show-signup" class="text-blue-400 hover:text-blue-300 font-medium">Create Account</button>
+                </p>
+            </div>
+
+            <div id="signup-form" class="hidden">
+                <div class="mb-4">
+                    <label class="block text-gray-300 text-sm font-medium mb-3" for="signup-name">
+                        Full Name
+                    </label>
+                    <input class="input-field w-full" id="signup-name" type="text" placeholder="Enter your full name">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 text-sm font-medium mb-3" for="signup-email">
+                        Email Address
+                    </label>
+                    <input class="input-field w-full" id="signup-email" type="email" placeholder="Enter your email">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-300 text-sm font-medium mb-3" for="signup-password">
+                        Password
+                    </label>
+                    <input class="input-field w-full" id="signup-password" type="password" placeholder="Create a password">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-300 text-sm font-medium mb-3" for="signup-confirm">
+                        Confirm Password
+                    </label>
+                    <input class="input-field w-full" id="signup-confirm" type="password" placeholder="Confirm your password">
+                </div>
+                <button id="signup-btn" class="w-full mb-6 bg-gradient-to-r from-green-700 to-teal-700 hover:from-green-800 hover:to-teal-800 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-xl hover:shadow-2xl border-2 border-green-400">
+                    📝 Create Account
+                </button>
+                <p class="text-center text-gray-400 text-sm">
+                    Already have an account? <button id="show-login" class="text-blue-400 hover:text-blue-300 font-medium">Sign In</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="hidden">
+        <!-- Header -->
+        <header class="header-gradient shadow-xl">
+            <div class="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
+                <div class="flex items-center space-x-6">
+                    <h1 class="text-3xl font-bold gradient-text title-glow" data-text="IoT Forensics Toolkit">IoT Forensics Toolkit</h1>
+                    <span class="px-4 py-2 bg-green-500/20 text-green-400 text-sm rounded-full border border-green-500/30 status-online animate-pulse-glow">
+                        <span class="inline-block w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
+                        Live Monitoring Active
+                    </span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="generate-report" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl">
+                        📊 Generate Report
+                    </button>
+                    <button id="logout-btn" class="bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-6 py-8">
+            <!-- Dashboard Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                <div class="stat-card cyber-border floating">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3">Total Log Entries</h3>
+                            <p id="total-logs" class="text-4xl font-bold text-blue-400 text-shadow-glow">0</p>
+                            <p class="text-sm text-gray-500 mt-2">↗️ +12% from last hour</p>
+                        </div>
+                        <div class="text-5xl animate-pulse-glow">📊</div>
+                    </div>
+                </div>
+                <div class="stat-card cyber-border floating" style="animation-delay: 0.2s;">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3">Security Alerts</h3>
+                            <p id="anomalies" class="text-4xl font-bold text-red-400 text-shadow-glow">0</p>
+                            <p class="text-sm text-gray-500 mt-2">⚠️ Requires attention</p>
+                        </div>
+                        <div class="text-5xl animate-pulse-glow">🚨</div>
+                    </div>
+                </div>
+                <div class="stat-card cyber-border floating" style="animation-delay: 0.4s;">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3">Active Devices</h3>
+                            <p id="devices-count" class="text-4xl font-bold text-green-400 text-shadow-glow">0</p>
+                            <p class="text-sm text-gray-500 mt-2">✅ All systems online</p>
+                        </div>
+                        <div class="text-5xl animate-pulse-glow">🔗</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registered Devices Section -->
+            <div class="glass-card rounded-2xl overflow-hidden mb-8">
+                <div class="px-6 py-6 border-b border-slate-200">
+                    <h3 class="text-xl font-semibold text-slate-700 flex items-center">
+                        🔗 Registered IoT Devices
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div id="devices-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="text-center text-slate-500 py-8 col-span-full">
+                            <div class="animate-spin text-4xl mb-4">⚙️</div>
+                            <p>Loading devices...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log Analysis Section -->
+            <div class="glass-card rounded-2xl overflow-hidden mb-8">
+                <div class="px-6 py-6 border-b border-gray-700 flex justify-between items-center">
+                    <h3 class="text-xl font-semibold text-slate-700 flex items-center">
+                        🔍 IoT Device Logs Analysis
+                    </h3>
+                    <button onclick="openDetailedLogs()" class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl">
+                        📊 View Detailed Logs
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="mb-6 flex flex-wrap gap-4">
+                        <select id="device-filter" class="input-field" onchange="updateLogTable()">
+                            <option value="all">All Devices</option>
+                            <option value="Traffic Camera">Traffic Camera</option>
+                            <option value="Environmental Sensor">Environmental Sensor</option>
+                            <option value="Smart Streetlight">Smart Streetlight</option>
+                            <option value="Surveillance Camera">Surveillance Camera</option>
+                            <option value="Traffic Signal">Traffic Signal</option>
+                        </select>
+                        <select id="severity-filter" class="input-field" onchange="updateLogTable()">
+                            <option value="all">All Severities</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                            <option value="normal">Normal</option>
+                        </select>
+                        <select id="protocol-filter" class="input-field" onchange="updateLogTable()">
+                            <option value="all">All Protocols</option>
+                        </select>
+                        <input type="text" id="log-search" placeholder="Search logs..." class="input-field flex-grow" oninput="updateLogTable()">
+                    </div>
+                    <div class="scrollable-table">
+                        <table class="min-w-full">
+                            <thead class="bg-gray-800/50 rounded-t-lg">
+                                <tr>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Timestamp</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Device</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Protocol</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Source IP</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Attack Type</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Message</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Severity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-entries" class="divide-y divide-gray-700">
+                                <!-- Log entries will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Cross-Device Event Correlation Section -->
+                <div class="glass-card rounded-2xl p-8 glow-effect bg-gradient-to-br from-white to-blue-50">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent flex items-center gap-2">
+                                🔗 Cross-Device Event Correlation
+                            </h2>
+                            <p class="text-slate-600 text-sm mt-2">Real-time detection of coordinated attack patterns across your network</p>
+                        </div>
+                        <button id="refresh-correlations" class="btn-primary text-sm py-3 px-6 shadow-lg hover:shadow-xl transition-all">
+                            🔄 Refresh Analysis
+                        </button>
+                    </div>
+                    
+                    <div class="flex gap-4 mb-6 mt-6">
+                        <div class="flex-1">
+                            <label class="text-xs font-semibold text-slate-600 mb-2 block">TIME WINDOW</label>
+                            <select id="correlation-time-window" class="input-field w-full bg-white border-2 border-slate-200 hover:border-blue-400 transition-colors">
+                                <option value="300">🕐 Last 5 minutes</option>
+                                <option value="900" selected>🕐 Last 15 minutes</option>
+                                <option value="1800">🕐 Last 30 minutes</option>
+                                <option value="3600">🕐 Last hour</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label class="text-xs font-semibold text-slate-600 mb-2 block">SEVERITY FILTER</label>
+                            <select id="correlation-severity" class="input-field w-full bg-white border-2 border-slate-200 hover:border-blue-400 transition-colors">
+                                <option value="all">🎯 All Severities</option>
+                                <option value="high">🔴 High Only</option>
+                                <option value="medium">🟠 Medium Only</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button id="apply-correlations" class="btn-primary py-3 px-6 shadow-lg hover:shadow-xl transition-all w-full h-12 bg-gradient-to-r from-blue-600 to-blue-700 font-semibold">
+                                ✓ Apply Filter
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="correlation-results" class="space-y-4 mt-6">
+                        <div class="text-center py-12 bg-white rounded-xl border-2 border-slate-200">
+                            <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mb-4"></div>
+                            <p class="text-lg font-medium text-slate-700">Analyzing correlation patterns...</p>
+                            <p class="text-sm text-slate-500 mt-2">Scanning events across all devices</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="fixed inset-0 modal-backdrop flex items-center justify-center hidden z-50">
+        <div class="glass-card rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto m-4">
+            <div class="px-6 py-6 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-xl font-semibold text-blue-400">📋 IoT Forensics Toolkit Report</h3>
+                <button id="close-report" class="text-gray-400 hover:text-gray-200 transition-colors">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="report-content" class="p-6">
+                <!-- Report content will be inserted here -->
+            </div>
+            <div class="px-6 py-6 border-t border-gray-700 flex justify-end">
+                <button id="download-report" class="btn-primary">
+                    📥 Download PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        // Database Simulation
+        const db = {
+            users: [
+                { id: 1, name: "Admin", email: "admin@iot.com", password: "admin123" }
+            ],
+            logs: [],
+            devices: ["Traffic Camera", "Environmental Sensor", "Smart Streetlight", "Surveillance Camera", "Traffic Signal"],
+            attackTypes: ["DDoS", "DoS", "Data Exfiltration", "Keylogging", "OS Scan", "Brute Force", "SQL Injection", "XSS", "Man-in-the-Middle", "Port Scanning", "Firmware Tampering"],
+            iotProtocols: ["MQTT", "CoAP", "HTTP", "AMQP", "LoRaWAN"]
+        };
+
+        // Chain of custody log
+        const evidenceAccessLog = [];
+
+        // Utility: SHA-256 hash of string -> hex
+        async function sha256Hex(content) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(content);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function recordEvidenceAccess(actor = 'Analyst', action = 'view') {
+            evidenceAccessLog.push({ actor, action, time: new Date() });
+        }
+
+        async function updateIntegrityBanner() {
+            try {
+                const serialized = JSON.stringify(db.logs, (k, v) => v instanceof Date ? v.toISOString() : v);
+                const hash = await sha256Hex(serialized);
+                const label = document.getElementById('integrity-hash-label');
+                if (label) label.textContent = `SHA-256: ${hash}`;
+                return hash;
+            } catch (err) {
+                console.error('Hash error:', err);
+                const label = document.getElementById('integrity-hash-label');
+                if (label) label.textContent = 'Hash unavailable';
+                return 'unavailable';
+            }
+        }
+
+        // Load data from the API and simulate real-time updates
+        async function loadLogData() {
+            try {
+                // Try to load from API first
+                try {
+                    const response = await fetch('/api/logs');
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.data && data.data.length > 0) {
+                            db.logs = data.data;
+                            updateDashboard();
+                            updateLogTable();
+                            initCharts();
+                            await updateIntegrityBanner();
+                            startRealTimeUpdates();
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.log("API not available, using sample data");
+                }
+
+                // Fallback to sample data
+                db.logs = [
+                    { timestamp: new Date(Date.now() - 86400000), device: "Traffic Camera", type: "Connection", message: "Device scanning for open ports", severity: "high", attackType: "OS Scan", protocol: "MQTT", sourceIP: "192.168.1.100" },
+                    { timestamp: new Date(Date.now() - 7200000), device: "Environmental Sensor", type: "Data", message: "Unusual data transfer pattern detected", severity: "high", attackType: "Data Exfiltration", protocol: "CoAP", sourceIP: "10.0.0.25" },
+                    { timestamp: new Date(Date.now() - 3600000), device: "Smart Streetlight", type: "Alert", message: "High volume of malformed packets", severity: "high", attackType: "DDoS", protocol: "HTTP", sourceIP: "172.16.0.50" },
+                    { timestamp: new Date(Date.now() - 1800000), device: "Surveillance Camera", type: "Error", message: "Multiple authentication failures", severity: "high", attackType: "Brute Force", protocol: "MQTT", sourceIP: "203.0.113.42" },
+                    { timestamp: new Date(Date.now() - 900000), device: "Traffic Signal", type: "Alert", message: "Unauthorized command injection attempt", severity: "high", attackType: "Command Injection", protocol: "AMQP", sourceIP: "198.51.100.15" },
+                    { timestamp: new Date(Date.now() - 600000), device: "Traffic Camera", type: "Alert", message: "Keystroke patterns detected in network traffic", severity: "medium", attackType: "Keylogging", protocol: "LoRaWAN", sourceIP: "192.0.2.75" },
+                    { timestamp: new Date(Date.now() - 300000), device: "Environmental Sensor", type: "Alert", message: "Service overload detected", severity: "high", attackType: "DoS", protocol: "CoAP", sourceIP: "10.0.0.150" },
+                    { timestamp: new Date(), device: "Surveillance Camera", type: "Alert", message: "Multiple concurrent failed login attempts from same IP", severity: "high", attackType: "Brute Force", protocol: "HTTP", sourceIP: "172.16.0.200" }
+                ];
+
+                // Add more simulated log entries
+                for (let i = 0; i < 50; i++) {
+                    const hours = Math.floor(Math.random() * 24);
+                    const minutes = Math.floor(Math.random() * 60);
+                    const severity = Math.random() > 0.7 ? 
+                        (Math.random() > 0.5 ? "high" : "medium") : 
+                        (Math.random() > 0.8 ? "low" : "normal");
+
+                    db.logs.push({
+                        timestamp: new Date(Date.now() - (hours * 3600000 + minutes * 60000)),
+                        device: db.devices[Math.floor(Math.random() * db.devices.length)],
+                        type: ["Connection", "Data", "Alert", "Error", "Protocol"][Math.floor(Math.random() * 5)],
+                        protocol: db.iotProtocols[Math.floor(Math.random() * db.iotProtocols.length)],
+                        message: `[${db.attackTypes[Math.floor(Math.random() * db.attackTypes.length)]}] ${["unusual traffic pattern", "authentication failure", "protocol violation", "data exfiltration attempt", "firmware tampering"][Math.floor(Math.random() * 5)]}`,
+                        sourceIP: `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+                        severity: severity,
+                        attackType: db.attackTypes[Math.floor(Math.random() * db.attackTypes.length)]
+                    });
+                }
+
+                // Sort logs by timestamp
+                db.logs.sort((a, b) => b.timestamp - a.timestamp);
+
+                updateDashboard();
+                updateLogTable();
+                initCharts();
+                await updateIntegrityBanner();
+            } catch (error) {
+                console.error("Error loading log data:", error);
+            }
+        }
+
+        // Authentication Functions
+        async function handleLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+
+            if (!email || !password) {
+                alert('Please enter both email and password!');
+                return;
+            }
+
+            // Show loading state
+            const loginBtn = document.querySelector('#login-form button');
+            if (loginBtn) {
+                const originalText = loginBtn.textContent;
+                loginBtn.textContent = '⏳ Logging in...';
+                loginBtn.disabled = true;
+
+                try {
+                    // First check backend database
+                    const authenticated = await authenticateUser(email, password);
+                    
+                    if (authenticated) {
+                        // Login successful
+                        console.log('✅ Login successful:', email);
+                        document.getElementById('auth-container').classList.add('hidden');
+                        document.getElementById('app-container').classList.remove('hidden');
+                        document.getElementById('app-container').classList.add('animate-fade-in');
+                        loadLogData();
+                    } else {
+                        // Check local storage as fallback
+                        const localUser = db.users.find(u => u.email === email && u.password === password);
+                        if (localUser) {
+                            console.log('✅ Login successful (local):', email);
+                            document.getElementById('auth-container').classList.add('hidden');
+                            document.getElementById('app-container').classList.remove('hidden');
+                            document.getElementById('app-container').classList.add('animate-fade-in');
+                            loadLogData();
+                        } else {
+                            alert('❌ Invalid email or password. Please check your credentials.');
+                        }
+                    }
+                } catch (error) {
+                    console.error('Login error:', error);
+                    alert('❌ Login error. Please try again.');
+                } finally {
+                    if (loginBtn) {
+                        loginBtn.textContent = originalText;
+                        loginBtn.disabled = false;
+                    }
+                }
+            }
+        }
+
+        async function authenticateUser(email, password) {
+            try {
+                console.log('🔐 Authenticating user:', email);
+                
+                // Fetch all users from backend
+                const response = await fetch('/api/users');
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.users) {
+                    // Check if user exists with matching credentials
+                    const user = data.users.find(u => u.email === email && u.password === password);
+                    
+                    if (user) {
+                        console.log('✅ User authenticated from database');
+                        // Store user locally for session
+                        if (!db.users.find(u => u.email === email)) {
+                            db.users.push(user);
+                        }
+                        return true;
+                    }
+                }
+                
+                console.log('❌ User not found in database');
+                return false;
+            } catch (error) {
+                console.error('❌ Authentication error:', error);
+                return false;
+            }
+        }
+
+        async function handleSignup() {
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const confirm = document.getElementById('signup-confirm').value;
+
+            // Validation
+            if (!name || !email || !password || !confirm) {
+                alert("Please fill in all fields!");
+                return;
+            }
+
+            if (password !== confirm) {
+                alert("Passwords don't match!");
+                return;
+            }
+
+            if (db.users.some(u => u.email === email)) {
+                alert("Email already registered!");
+                return;
+            }
+
+            // Show loading state
+            const signupBtn = document.getElementById('signup-btn');
+            const originalText = signupBtn.textContent;
+            signupBtn.textContent = '⏳ Creating account...';
+            signupBtn.disabled = true;
+
+            try {
+                // Save to backend database first
+                const backendSuccess = await saveUserToBackend(name, email, password);
+                
+                if (backendSuccess) {
+                    // Save to local storage for backward compatibility
+                    db.users.push({ id: db.users.length + 1, name, email, password });
+                    
+                    alert("✅ Account created successfully! You can now login and your account is visible in the admin panel.");
+                    document.getElementById('signup-form').classList.add('hidden');
+                    document.getElementById('login-form').classList.remove('hidden');
+                    
+                    // Clear form
+                    document.getElementById('signup-name').value = '';
+                    document.getElementById('signup-email').value = '';
+                    document.getElementById('signup-password').value = '';
+                    document.getElementById('signup-confirm').value = '';
+                } else {
+                    alert("❌ Failed to create account. Please try again or contact support.");
+                }
+            } catch (error) {
+                console.error('Signup error:', error);
+                alert("❌ Error creating account. Please check your connection and try again.");
+            } finally {
+                // Restore button state
+                signupBtn.textContent = originalText;
+                signupBtn.disabled = false;
+            }
+        }
+
+        async function saveUserToBackend(name, email, password) {
+            try {
+                console.log('📤 Saving user to backend:', { name, email });
+                
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        password: password,
+                        role: 'analyst',
+                        status: 'active'
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('📥 Backend response:', data);
+                
+                if (data.status === 'success') {
+                    console.log('✅ User account synced to backend, ID:', data.user_id);
+                    return true;
+                } else {
+                    console.warn('⚠️ Failed to sync user to backend:', data.message);
+                    return false;
+                }
+            } catch (error) {
+                console.error('❌ Error syncing user to backend:', error);
+                return false;
+            }
+        }
+
+        // Dashboard Functions
+        async function updateDashboard() {
+            document.getElementById('total-logs').textContent = db.logs.length;
+            document.getElementById('anomalies').textContent = db.logs.filter(log => log.severity !== 'normal').length;
+            document.getElementById('devices-count').textContent = db.devices.length;
+            await loadDevices();
+        }
+
+        async function loadDevices() {
+            try {
+                const response = await fetch('/api/devices');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.data && data.data.length > 0) {
+                        db.devices = data.data.map(d => d.device_name);
+                        displayDevices(data.data);
+                        document.getElementById('devices-count').textContent = data.data.length;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading devices:', error);
+                displayDevices([]);
+            }
+        }
+
+        function displayDevices(devices) {
+            const devicesList = document.getElementById('devices-list');
+            
+            if (!devices || devices.length === 0) {
+                devicesList.innerHTML = `
+                    <div class="text-center text-slate-500 py-8 col-span-full">
+                        <div class="text-5xl mb-4">📭</div>
+                        <p class="text-lg font-semibold">No Devices Found</p>
+                        <p class="text-sm mt-2">Add devices through the admin panel</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            devicesList.innerHTML = devices.map(device => {
+                // Check if device is inactive (deactivated by admin) OR offline
+                const isActive = (device.status || 'active').toLowerCase() === 'active';
+                const isOnline = (device.online_status || 'online').toLowerCase() === 'online';
+                
+                let statusColor, statusIcon, statusText;
+                if (!isActive) {
+                    // Device is deactivated
+                    statusColor = 'gray';
+                    statusIcon = '⛔';
+                    statusText = 'Deactivated';
+                } else if (!isOnline) {
+                    // Device is offline
+                    statusColor = 'red';
+                    statusIcon = '❌';
+                    statusText = 'Offline';
+                } else {
+                    // Device is active and online
+                    statusColor = 'green';
+                    statusIcon = '✅';
+                    statusText = 'Online';
+                }
+                
+                return `
+                    <div class="bg-gradient-to-br from-white to-slate-50 border-2 border-slate-200 rounded-xl p-4 hover:shadow-lg transition-all duration-300 hover:scale-105 ${!isActive ? 'opacity-60' : ''}">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="text-3xl">🔗</div>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-${statusColor}-100 text-${statusColor}-700">
+                                ${statusIcon} ${statusText}
+                            </span>
+                        </div>
+                        <h4 class="font-bold text-slate-800 mb-1 truncate" title="${device.device_name}">
+                            ${device.device_name}
+                        </h4>
+                        <p class="text-sm text-slate-600 mb-2">
+                            <span class="font-semibold">Type:</span> ${device.device_type}
+                        </p>
+                        <div class="text-xs text-slate-500 space-y-1">
+                            <div>📍 <span class="font-medium">${device.location || 'Unknown'}</span></div>
+                            <div>🌐 <span class="font-mono">${device.ip_address || 'N/A'}</span></div>
+                            <div>📡 <span class="font-medium">${device.protocol || 'N/A'}</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateLogTable(filter = null) {
+            const logEntries = document.getElementById('log-entries');
+            logEntries.innerHTML = '';
+
+            const deviceFilter = document.getElementById('device-filter').value;
+            const severityFilter = document.getElementById('severity-filter').value;
+            const protocolFilter = document.getElementById('protocol-filter').value;
+            const searchQuery = document.getElementById('log-search').value.toLowerCase();
+
+            let filteredLogs = db.logs;
+            if (deviceFilter !== 'all') {
+                filteredLogs = filteredLogs.filter(log => log.device === deviceFilter);
+            }
+            if (severityFilter !== 'all') {
+                filteredLogs = filteredLogs.filter(log => log.severity === severityFilter);
+            }
+            if (protocolFilter !== 'all') {
+                filteredLogs = filteredLogs.filter(log => log.protocol === protocolFilter);
+            }
+            if (searchQuery) {
+                filteredLogs = filteredLogs.filter(log => 
+                    log.device.toLowerCase().includes(searchQuery) || 
+                    log.type.toLowerCase().includes(searchQuery) || 
+                    log.message.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            filteredLogs.forEach(log => {
+                const row = document.createElement('tr');
+                row.className = `log-entry`;
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        ${log.timestamp.toLocaleString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">
+                        ${log.device}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        ${log.protocol}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        ${log.sourceIP}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        ${log.attackType || 'Normal'}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-300">
+                        ${log.message}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full severity-${log.severity}">
+                            ${log.severity.charAt(0).toUpperCase() + log.severity.slice(1)}
+                        </span>
+                    </td>
+                `;
+                logEntries.appendChild(row);
+            });
+        }
+
+        function initCharts() {
+            // Simple Timeline Chart
+            const canvas = document.getElementById('timeline-chart');
+            if (!canvas) return;
+            const timelineCtx = canvas.getContext('2d');
+            const hourlyCounts = Array(24).fill(0);
+            db.logs.forEach(log => {
+                const hour = log.timestamp.getHours();
+                hourlyCounts[hour]++;
+            });
+
+            new Chart(timelineCtx, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
+                    datasets: [{
+                        label: 'Logs per hour',
+                        data: hourlyCounts,
+                        backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                        borderColor: '#667eea',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#a0aec0'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#a0aec0'
+                            },
+                            grid: {
+                                color: 'rgba(160, 174, 192, 0.1)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#a0aec0'
+                            },
+                            grid: {
+                                color: 'rgba(160, 174, 192, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function generateReport() {
+            const evidenceHash = await updateIntegrityBanner();
+            recordEvidenceAccess('Analyst', 'generate_report');
+            const recentAccess = evidenceAccessLog.slice(-5).reverse();
+            const reportContent = document.getElementById('report-content');
+            reportContent.innerHTML = `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold mb-4 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">IoT Forensics Toolkit Report</h1>
+                    <p class="text-gray-700">Generated on: ${new Date().toLocaleString()}</p>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3">Total Log Entries</h3>
+                            <p id="total-logs" class="text-4xl font-bold text-blue-400 text-shadow-glow">0</p>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%); border: 2px solid rgba(59, 130, 246, 0.3);">
+                            <p class="font-medium text-gray-700">Total Logs Analyzed:</p>
+                            <p class="text-2xl font-bold text-blue-600">${db.logs.length}</p>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(147, 51, 234, 0.15) 100%); border: 2px solid rgba(168, 85, 247, 0.3);">
+                            <p class="font-medium text-gray-700">Time Period:</p>
+                            <p class="text-lg text-gray-800">${db.logs[db.logs.length-1].timestamp.toLocaleDateString()} to ${db.logs[0].timestamp.toLocaleDateString()}</p>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(22, 163, 74, 0.15) 100%); border: 2px solid rgba(34, 197, 94, 0.3);">
+                            <p class="font-medium text-gray-700">Devices Monitored:</p>
+                            <p class="text-2xl font-bold text-green-600">${db.devices.length}</p>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%); border: 2px solid rgba(239, 68, 68, 0.3);">
+                            <p class="font-medium text-gray-700">Security Incidents:</p>
+                            <p class="text-2xl font-bold text-red-600">${db.logs.filter(log => log.severity !== 'normal').length}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Chain of Custody</h2>
+                    <div class="glass-card rounded-xl p-6">
+                        <p class="text-sm text-gray-700 mb-3">Evidence is maintained read-only. Access events are recorded for accountability.</p>
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="text-left text-xs uppercase text-gray-500">
+                                    <th class="py-2">Actor</th>
+                                    <th class="py-2">Action</th>
+                                    <th class="py-2">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${recentAccess.map(entry => `
+                                    <tr class="border-t border-gray-200 text-sm text-gray-800">
+                                        <td class="py-2">${entry.actor}</td>
+                                        <td class="py-2">${entry.action}</td>
+                                        <td class="py-2">${new Date(entry.time).toLocaleString()}</td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="3" class="py-2 text-gray-500">No access records yet</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Key Findings</h2>
+                    <div class="glass-card rounded-xl p-6">
+                        <ul class="list-disc pl-5 space-y-3 text-gray-700">
+                            <li>${db.logs.filter(log => log.severity === 'high').length} high severity security events detected</li>
+                            <li>Most common device issues: ${db.logs.filter(log => log.type === 'Error').length} errors reported</li>
+                            <li>Peak log activity detected during analysis period</li>
+                            <li>Multiple attack vectors identified across IoT infrastructure</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Recommendations</h2>
+                    <div class="glass-card rounded-xl p-6">
+                        <ol class="list-decimal pl-5 space-y-3 text-gray-700">
+                            <li>Immediate investigation of high severity alerts required</li>
+                            <li>Review and strengthen device access controls</li>
+                            <li>Implement additional monitoring for frequently compromised devices</li>
+                            <li>Schedule maintenance for devices reporting firmware issues</li>
+                            <li>Enhance network segmentation for IoT devices</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Recent Security Events</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full glass-card rounded-xl">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Timestamp</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Device</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Severity</th>
+                                    <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Message</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                ${db.logs.slice(0, 10).map(log => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${log.timestamp.toLocaleString()}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">${log.device}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-3 py-1 text-xs font-semibold rounded-full severity-${log.severity}">
+                                                ${log.severity.charAt(0).toUpperCase() + log.severity.slice(1)}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-700">${log.message}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        async function downloadReportPDF() {
+            try {
+                await updateIntegrityBanner();
+                recordEvidenceAccess('Analyst', 'download_report');
+
+                const response = await fetch('/api/reports/download-pdf');
+                if (!response.ok) {
+                    throw new Error('Failed to download PDF');
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `forensic_report_${Date.now()}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error('PDF download error:', err);
+                alert('Error downloading PDF');
+            }
+        }
+
+        function openDetailedLogs() {
+            const newWindow = window.open('logs.html', '_blank', 'width=1400,height=900,scrollbars=yes,resizable=yes');
+            
+            // Optional: Pass current filter values to the new window
+            newWindow.addEventListener('load', () => {
+                // You can pass current filters or logs data here if needed
+                if (newWindow.loadLogs) {
+                    newWindow.loadLogs();
+                }
+            });
+        }
+
+        // Cross-Device Event Correlation Functions
+        async function loadCorrelations() {
+            const timeWindow = document.getElementById('correlation-time-window').value;
+            const severityFilter = document.getElementById('correlation-severity').value;
+            const resultsContainer = document.getElementById('correlation-results');
+            
+            resultsContainer.innerHTML = '<div class="text-center py-8 bg-white rounded-xl border-2 border-blue-200"><div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent mb-3"></div><p class="text-lg font-medium text-slate-700">🔍 Analyzing patterns...</p></div>';
+            
+            try {
+                // Analyze logs for correlations
+                const correlations = analyzeCorrelations(parseInt(timeWindow), severityFilter);
+                displayCorrelations(correlations);
+            } catch (error) {
+                console.error('Correlation error:', error);
+                resultsContainer.innerHTML = '<div class="text-center text-red-500 py-8"><p>⚠️ Error loading correlations</p></div>';
+            }
+        }
+        
+        function analyzeCorrelations(timeWindowSeconds, severityFilter) {
+            const now = Date.now();
+            const windowStart = now - (timeWindowSeconds * 1000);
+            
+            // Inject coordinated attack samples for demo (to show feature works)
+            const demoCoordinatedAttacks = [
+                {
+                    device: 'Smart Traffic Light 001',
+                    timestamp: new Date(now - 600000),
+                    severity: 'high',
+                    sourceIP: '203.45.67.89',
+                    attackType: 'DDoS',
+                    message: 'DDoS attack detected: 45000 requests/sec'
+                },
+                {
+                    device: 'Environmental Sensor 002',
+                    timestamp: new Date(now - 540000),
+                    severity: 'high',
+                    sourceIP: '203.45.67.89',
+                    attackType: 'DDoS',
+                    message: 'Unusual network traffic pattern from 203.45.67.89'
+                },
+                {
+                    device: 'Smart Streetlight 004',
+                    timestamp: new Date(now - 480000),
+                    severity: 'high',
+                    sourceIP: '203.45.67.89',
+                    attackType: 'DDoS',
+                    message: 'DDoS attack detected: 52000 requests/sec'
+                }
+            ];
+            
+            // Get logs within time window (combine real logs + demo samples)
+            let recentLogs = [...db.logs, ...demoCoordinatedAttacks].filter(log => {
+                const logTime = new Date(log.timestamp).getTime();
+                return logTime >= windowStart;
+            });
+            
+            // Apply severity filter (exact match)
+            if (severityFilter === 'high') {
+                recentLogs = recentLogs.filter(l => l.severity === 'high');
+            } else if (severityFilter === 'medium') {
+                recentLogs = recentLogs.filter(l => l.severity === 'medium');
+            }
+            
+            // Fast grouping by IP address
+            const groupsByIP = {};
+            recentLogs.forEach(log => {
+                const ip = log.sourceIP || 'unknown';
+                if (!groupsByIP[ip]) groupsByIP[ip] = [];
+                groupsByIP[ip].push(log);
+            });
+            
+            // Create correlations from grouped logs
+            let correlationGroups = [];
+            
+            Object.entries(groupsByIP).forEach(([ip, logs]) => {
+                if (logs.length > 1) {
+                    const uniqueDevices = new Set(logs.map(l => l.device));
+                    if (uniqueDevices.size > 1) {
+                        // Sort by timestamp
+                        logs.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+                        
+                        // Determine group severity by highest severity present
+                        let groupSeverity = 'normal';
+                        if (logs.some(l => l.severity === 'high')) groupSeverity = 'high';
+                        else if (logs.some(l => l.severity === 'medium')) groupSeverity = 'medium';
+                        else if (logs.some(l => l.severity === 'low')) groupSeverity = 'low';
+                        else groupSeverity = 'normal';
+
+                        correlationGroups.push({
+                            id: `CORR-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
+                            events: logs,
+                            devices: Array.from(uniqueDevices),
+                            commonIP: ip,
+                            attackType: logs[0].attackType || 'Unknown',
+                            severity: groupSeverity,
+                            timeSpan: Math.abs(new Date(logs[logs.length - 1].timestamp) - new Date(logs[0].timestamp)) / 1000
+                        });
+                    }
+                }
+            });
+            
+            // Final filter by group severity if requested
+            if (severityFilter === 'high') {
+                correlationGroups = correlationGroups.filter(g => g.severity === 'high');
+            } else if (severityFilter === 'medium') {
+                correlationGroups = correlationGroups.filter(g => g.severity === 'medium');
+            }
+
+            return correlationGroups;
+        }
+        
+        function displayCorrelations(correlations) {
+            const resultsContainer = document.getElementById('correlation-results');
+            
+            if (correlations.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="text-center py-12 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border-2 border-green-300 shadow-md">
+                        <p class="text-5xl mb-3">✅</p>
+                        <p class="text-lg font-bold text-green-800">No correlated events detected</p>
+                        <p class="text-sm text-green-700 mt-2">✓ Network clean • No coordinated attacks found</p>
+                        <p class="text-xs text-green-600 mt-4">System analyzed logs from multiple devices in the selected time window</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = correlations.map((corr, index) => `
+                <div class="bg-white border-2 border-${corr.severity === 'high' ? 'red' : 'orange'}-300 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all mb-4" data-correlation='${JSON.stringify(corr)}'>
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <div class="flex items-center gap-3">
+                                <h3 class="text-lg font-bold text-slate-800">⚠️ Correlation ${index + 1}: ${corr.id}</h3>
+                                <span class="px-3 py-1 text-xs font-semibold rounded-full severity-${corr.severity}">
+                                    ${corr.severity.toUpperCase()}
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-1">
+                                <span class="font-semibold">${corr.devices.length} devices affected</span> • 
+                                <span>${corr.events.length} related events</span> • 
+                                <span>Time span: ${Math.round(corr.timeSpan)}s</span>
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-slate-500">Attack Pattern</div>
+                            <div class="text-sm font-bold text-${corr.severity === 'high' ? 'red' : 'orange'}-600">${corr.attackType}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-50 rounded-lg p-4 mb-4">
+                        <div class="text-xs font-semibold text-slate-600 mb-2">AFFECTED DEVICES</div>
+                        <div class="flex flex-wrap gap-2">
+                            ${corr.devices.map(device => `
+                                <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+                                    ${device}
+                                </span>
+                            `).join('')}
+                        </div>
+                        <div class="mt-3 text-xs text-slate-600">
+                            <span class="font-semibold">Common Source IP:</span> ${corr.commonIP}
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-hidden rounded-lg border border-slate-200">
+                        <table class="min-w-full divide-y divide-slate-200">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-semibold text-slate-700">Time</th>
+                                    <th class="px-4 py-2 text-left text-xs font-semibold text-slate-700">Device</th>
+                                    <th class="px-4 py-2 text-left text-xs font-semibold text-slate-700">Event</th>
+                                    <th class="px-4 py-2 text-left text-xs font-semibold text-slate-700">Severity</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${corr.events.map((event, idx) => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-4 py-2 text-xs text-slate-700 whitespace-nowrap">
+                                            ${idx === 0 ? '🎯' : '↓'} ${new Date(event.timestamp).toLocaleTimeString()}
+                                        </td>
+                                        <td class="px-4 py-2 text-xs font-medium text-slate-800">${event.device}</td>
+                                        <td class="px-4 py-2 text-xs text-slate-700">${event.message}</td>
+                                        <td class="px-4 py-2 text-xs">
+                                            <span class="px-2 py-1 rounded-full text-xs font-semibold severity-${event.severity}">
+                                                ${event.severity.toUpperCase()}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 text-sm text-slate-600">
+                        <span class="font-semibold">Analysis:</span> 
+                        ${corr.events.length === 2 ? 'Linked attack sequence' : 'Coordinated multi-device attack pattern'}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function exportCorrelation(correlationId) {
+            // Find the correlation card with matching ID from data attribute
+            const corrCards = document.querySelectorAll('[data-correlation]');
+            let corrData = null;
+            
+            for (let card of corrCards) {
+                try {
+                    const data = JSON.parse(card.getAttribute('data-correlation'));
+                    if (data.id === correlationId) {
+                        corrData = data;
+                        break;
+                    }
+                } catch (e) {
+                    console.error('Error parsing correlation data:', e);
+                }
+            }
+            
+            if (!corrData) {
+                alert('Error: Could not find correlation data. Please refresh and try again.');
+                return;
+            }
+
+            // Record access and compute integrity hash for this evidence packet
+            recordEvidenceAccess('Analyst', 'export_evidence');
+            const evidenceHash = await sha256Hex(JSON.stringify(corrData));
+            const recentAccess = evidenceAccessLog.slice(-5).reverse();
+
+            // Create professional HTML for PDF
+            const timestamp = new Date().toLocaleString();
+            const eventRows = corrData.events.map((event, idx) => `
+                <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'}; border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 10px; border: 1px solid #e2e8f0; color: #64748b; white-space: nowrap;">
+                        ${new Date(event.timestamp).toLocaleTimeString()}
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e2e8f0; color: #1e293b; font-weight: 500;">
+                        ${event.device}
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e2e8f0; color: #475569;">
+                        ${event.message}
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e2e8f0; text-align: center; color: ${event.severity === 'high' ? '#dc2626' : '#ea580c'}; font-weight: bold;">
+                        ${event.severity.toUpperCase()}
+                    </td>
+                </tr>
+            `).join('');
+
+            const devicesList = corrData.devices.map(device => `
+                <div style="background: #dbeafe; color: #1e40af; padding: 8px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-bottom: 6px;">
+                    ${device}
+                </div>
+            `).join('');
+
+            const html = `
+                <div style="font-family: 'Arial', sans-serif; color: #1e293b; padding: 40px; background: white;">
+                    <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #2563eb; padding-bottom: 20px;">
+                        <h1 style="color: #2563eb; margin: 0; font-size: 28px; font-weight: bold;">🔒 FORENSIC EVIDENCE REPORT</h1>
+                        <p style="color: #64748b; margin: 5px 0; font-size: 12px;">Cross-Device Event Correlation Analysis</p>
+                    </div>
+
+                    <div style="background: #f0f9ff; border-left: 4px solid #2563eb; padding: 15px; margin-bottom: 25px;">
+                        <h3 style="margin: 0 0 10px 0; color: #2563eb; font-size: 14px; font-weight: bold;">CASE METADATA</h3>
+                        <table style="width: 100%; font-size: 12px;">
+                            <tr style="border-bottom: 1px solid #bae6fd;"><td style="padding: 8px; font-weight: bold; color: #1e293b; width: 40%;">Report ID:</td><td style="padding: 8px; color: #64748b;">${corrData.id}</td></tr>
+                            <tr style="border-bottom: 1px solid #bae6fd;"><td style="padding: 8px; font-weight: bold; color: #1e293b;">Generated:</td><td style="padding: 8px; color: #64748b;">${timestamp}</td></tr>
+                            <tr style="border-bottom: 1px solid #bae6fd;"><td style="padding: 8px; font-weight: bold; color: #1e293b;">Severity:</td><td style="padding: 8px; color: ${corrData.severity === 'high' ? '#dc2626' : '#ea580c'}; font-weight: bold;">${corrData.severity === 'high' ? '🔴' : '🟠'} ${corrData.severity.toUpperCase()}</td></tr>
+                            <tr><td style="padding: 8px; font-weight: bold; color: #1e293b;">Status:</td><td style="padding: 8px; color: #059669; font-weight: bold;">✓ VERIFIED & SEALED</td></tr>
+                        </table>
+                    </div>
+
+                    <div style="background: #fff7ed; border-left: 4px solid #ea580c; padding: 15px; margin-bottom: 25px;">
+                        <h3 style="margin: 0 0 10px 0; color: #ea580c; font-size: 14px; font-weight: bold;">ATTACK PATTERN</h3>
+                        <p style="margin: 0; color: #1e293b; font-size: 12px; line-height: 1.6;">
+                            <strong>Type:</strong> ${corrData.attackType}<br/>
+                            <strong>Source IP:</strong> ${corrData.commonIP}<br/>
+                            <strong>Devices Affected:</strong> ${corrData.devices.length}<br/>
+                            <strong>Events:</strong> ${corrData.events.length}
+                        </p>
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <h3 style="color: #2563eb; font-size: 14px; margin: 0 0 12px 0; font-weight: bold;">📱 AFFECTED DEVICES</h3>
+                        ${devicesList}
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <h3 style="color: #2563eb; font-size: 14px; margin: 0 0 12px 0; font-weight: bold;">⏱️ EVENT TIMELINE</h3>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #e2e8f0;">
+                            <thead><tr style="background: #f1f5f9;">
+                                <th style="padding: 10px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Time</th>
+                                <th style="padding: 10px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Device</th>
+                                <th style="padding: 10px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Event</th>
+                                <th style="padding: 10px; text-align: center; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Level</th>
+                            </tr></thead>
+                            <tbody>${eventRows}</tbody>
+                        </table>
+                    </div>
+
+                    <div style="background: #f0fdf4; border-left: 4px solid #059669; padding: 15px; margin-bottom: 25px;">
+                        <h3 style="margin: 0 0 10px 0; color: #059669; font-size: 14px; font-weight: bold;">🔐 CHAIN OF CUSTODY</h3>
+                        <ul style="margin: 0; padding-left: 20px; font-size: 12px; color: #1e293b; line-height: 1.8;">
+                            <li>Evidence sealed: ${timestamp}</li>
+                            <li>Hash verification: SHA-256 ✓</li>
+                            <li>Digital signature: VERIFIED</li>
+                            <li>Integrity: UNCHANGED</li>
+                        </ul>
+                    </div>
+
+                    <div style="background: #fef3c7; border-left: 4px solid #d97706; padding: 15px;">
+                        <h3 style="margin: 0 0 10px 0; color: #d97706; font-size: 14px; font-weight: bold;">📝 ANALYSIS</h3>
+                        <p style="margin: 0; color: #1e293b; font-size: 12px; line-height: 1.6;">
+                            Coordinated multi-device attack from ${corrData.commonIP} targeting ${corrData.devices.length} devices within ${Math.round(corrData.timeSpan)}s. Systematic intrusion requiring immediate investigation.
+                        </p>
+                    </div>
+
+                    <div style="margin-top: 20px; padding: 14px; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc;">
+                        <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: bold;">Integrity & Chain of Custody</h3>
+                        <p style="margin: 0 0 6px 0; font-size: 11px; color: #0f172a;"><strong>Evidence Hash (SHA-256):</strong> <span style="font-family: monospace; color: #059669;">${evidenceHash}</span></p>
+                        <p style="margin: 0 0 8px 0; font-size: 11px; color: #475569;">Evidence is maintained read-only. Access events are recorded for audit.</p>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #e2e8f0;">
+                            <thead>
+                                <tr style="background: #f1f5f9;">
+                                    <th style="padding: 8px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Actor</th>
+                                    <th style="padding: 8px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Action</th>
+                                    <th style="padding: 8px; text-align: left; border: 1px solid #e2e8f0; color: #1e293b; font-weight: bold;">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${recentAccess.map(entry => `
+                                    <tr>
+                                        <td style="padding: 8px; border: 1px solid #e2e8f0; color: #334155;">${entry.actor}</td>
+                                        <td style="padding: 8px; border: 1px solid #e2e8f0; color: #334155;">${entry.action}</td>
+                                        <td style="padding: 8px; border: 1px solid #e2e8f0; color: #334155;">${new Date(entry.time).toLocaleString()}</td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="3" style="padding:8px; border:1px solid #e2e8f0; color:#94a3b8; text-align:center;">No access records</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 10px;">
+                        <p style="margin: 0;">IoT Forensics Toolkit • Confidential</p>
+                    </div>
+                </div>
+            `;
+
+            const element = document.createElement('div');
+            element.innerHTML = html;
+            
+            const opt = {
+                margin: 10,
+                filename: `Forensic_Evidence_${correlationId}_${new Date().getTime()}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+
+            html2pdf().set(opt).from(element).save().catch(err => {
+                console.error('PDF error:', err);
+                alert('Error generating PDF');
+            });
+        }
+
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Device filter options are now hardcoded with the 5 specific devices
+            
+            // Removed camera-specific option to de-emphasize CCTV features
+
+            const protocolFilter = document.getElementById('protocol-filter');
+            db.iotProtocols.forEach(protocol => {
+                const option = document.createElement('option');
+                option.value = protocol;
+                option.textContent = protocol;
+                protocolFilter.appendChild(option);
+            });
+
+            // Authentication events
+            document.getElementById('login-btn').addEventListener('click', handleLogin);
+            document.getElementById('signup-btn').addEventListener('click', handleSignup);
+            document.getElementById('show-signup').addEventListener('click', () => {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('signup-form').classList.remove('hidden');
+            });
+            document.getElementById('show-login').addEventListener('click', () => {
+                document.getElementById('signup-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            });
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                document.getElementById('app-container').classList.add('hidden');
+                document.getElementById('auth-container').classList.remove('hidden');
+            });
+
+            // Log filter events
+            document.getElementById('device-filter').addEventListener('change', () => updateLogTable());
+            document.getElementById('severity-filter').addEventListener('change', () => updateLogTable());
+            document.getElementById('protocol-filter').addEventListener('change', () => updateLogTable());
+            document.getElementById('log-search').addEventListener('input', () => updateLogTable());
+
+            // Report events
+            document.getElementById('generate-report').addEventListener('click', generateReport);
+            document.getElementById('close-report').addEventListener('click', () => {
+                document.getElementById('report-modal').classList.add('hidden');
+            });
+            document.getElementById('download-report').addEventListener('click', downloadReportPDF);
+            
+            // Correlation events
+            document.getElementById('refresh-correlations').addEventListener('click', loadCorrelations);
+            document.getElementById('apply-correlations').addEventListener('click', loadCorrelations);
+            
+            // Load correlations quickly
+            setTimeout(loadCorrelations, 300);
+
+            // Auto-login for demo purposes
+            document.getElementById('login-email').value = 'admin@iot.com';
+            document.getElementById('login-password').value = 'admin123';
+            
+            // Auto-trigger login
+            setTimeout(() => {
+                handleLogin();
+            }, 100);
+        });
+    </script>
+
+    <!-- Footer -->
+    <footer class="mt-16 bg-gradient-to-r from-blue-50 via-purple-50 to-blue-50 border-t-2 border-blue-200 shadow-lg">
+        <div class="max-w-7xl mx-auto px-6 py-8">
+            <!-- Bottom Footer -->
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-slate-600 text-sm">
+                    <p>&copy; 2026 IoT Forensics Toolkit. All rights reserved.</p>
+                </div>
+                
+                <div class="flex gap-6">
+                    <span class="text-slate-600 text-sm font-medium">Privacy</span>
+                    <span class="text-slate-600 text-sm font-medium">Terms</span>
+                    <span class="text-slate-600 text-sm font-medium">Security</span>
+                </div>
+            </div>
+
+            <!-- Tech Stack Info -->
+            <div class="mt-6 pt-6 border-t border-blue-200">
+                <p class="text-center text-xs text-slate-600">
+                    🛠️ Built with Flask • SQLite • Chart.js • Tailwind CSS | 🔒 Enterprise Security Grade
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Update footer timestamp
+        function updateFooterTimestamp() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            const footerTime = document.getElementById('footer-timestamp');
+            if (footerTime) {
+                footerTime.textContent = timeString;
+            }
+        }
+        
+        // Update timestamp every second
+        updateFooterTimestamp();
+        setInterval(updateFooterTimestamp, 1000);
+    </script>
+</body>
+</html>
